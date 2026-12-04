@@ -5,7 +5,7 @@ An [Alfred](https://www.alfredapp.com/) workflow that lists every GitHub repo yo
 ## Features
 
 - 🔍 Fuzzy substring search across `org/repo` and descriptions — every repo you can access (personal, collaborator, org membership), no hardcoded org
-- ⚡ Local disk cache with background refresh, keyed per `gh` account
+- ⚡ Local disk cache keyed per `gh` account — served immediately, refreshed in the background
 - 🪟 Focuses an existing Chrome or Safari tab instead of opening duplicates
 - 🔁 `gh-switch` keyword to flip the active `gh` account from inside Alfred
 - 📑 Full pagination — works with accounts that span thousands of repos
@@ -51,16 +51,20 @@ Each `gh` account has its own cache file:
 ~/Library/Caches/org.pupazzo.github-alfred/repos-<gh-user>.json
 ```
 
-- Background-refreshed when older than 60s
-- Force-refetched if older than 24h, or if the cache file does not exist
-- Switching accounts via `gh-switch` (or `gh auth switch` in a terminal) picks up the corresponding cache automatically; if there is no cache yet for the new account, the first query is a cold fetch
-- Delete a file to force a refresh: `rm ~/Library/Caches/org.pupazzo.github-alfred/repos-*.json`
+- When the file exists and is valid JSON, Alfred serves it immediately — including while a refresh is running, and no matter how old it is
+- If it is older than 60s, one refresh runs in the background. The new list is written to a temporary file in the same directory and replaces the cache only after `gh` exits successfully and the file is a JSON array. The replace is an atomic rename, so a reader never sees a half-written file
+- A failed or interrupted `gh` fetch does not replace the cache. `gh` exiting non-zero — including when it prints nothing or only part of the list — used to be saved as `[]` (or a short array) and would wipe a good cache. That no longer happens. With no cache yet, Alfred shows the `gh auth status` hint instead of an empty list
+- A successful fetch that really returns zero repos is a separate case: it is stored as `[]` and shown as "No repositories", not the auth hint
+- The first search for an account with no cache returns a "Building cache…" row immediately. Alfred re-runs the script until the list is ready, instead of blocking on the full `gh` pagination
+- Switching accounts via `gh-switch` (or `gh auth switch` in a terminal) picks up the corresponding cache automatically; if there is no cache yet for the new account, that first query shows "Building cache…" and then the repos
+- Delete a file to force a rebuild: `rm ~/Library/Caches/org.pupazzo.github-alfred/repos-*.json`
 
 ## Development
 
 ```
 make build      # produces github-alfred.alfredworkflow
 make install    # build and open in Alfred
+make test       # cache refresh tests
 make clean      # remove the built bundle
 ```
 

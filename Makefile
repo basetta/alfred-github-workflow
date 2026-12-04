@@ -2,7 +2,7 @@ BUNDLE := github-alfred.alfredworkflow
 SRC_DIR := workflow
 SRC_FILES := info.plist repos.sh open_or_focus.applescript switch_list.sh switch_do.sh icon.png repo.png
 
-.PHONY: build clean install
+.PHONY: build clean install test
 
 build: $(BUNDLE)
 
@@ -14,3 +14,6 @@ clean:
 
 install: build
 	open $(BUNDLE)
+
+test:
+	bash tests/cache_refresh_test.sh
