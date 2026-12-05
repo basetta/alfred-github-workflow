@@ -51,7 +51,7 @@
 	<key>createdby</key>
 	<string>Patrick Martini</string>
 	<key>description</key>
-	<string>List GitHub repos visible to the active gh account (personal, collaborator, and org repos) and open them in the default browser, focusing an existing tab if one is open.</string>
+	<string>List GitHub repos visible to the active gh account (personal, collaborator, and org repos) and open them in the default browser on the current Space.</string>
 	<key>disabled</key>
 	<false/>
 	<key>name</key>
@@ -115,7 +115,7 @@
 				<key>escaping</key>
 				<integer>102</integer>
 				<key>script</key>
-				<string>osascript open_or_focus.applescript "$1"</string>
+				<string>osascript open_repo.applescript "$1"</string>
 				<key>scriptargtype</key>
 				<integer>1</integer>
 				<key>scriptfile</key>
@@ -229,7 +229,7 @@
 
 Type `gh` (then optional filter text) to search every GitHub repo visible to the active gh account — personal, collaborator, and org repos across all your memberships.
 
-Selecting a repo opens it in your default browser. If a Chrome or Safari tab is already open with that URL, the existing tab is focused instead of opening a new one.
+Selecting a repo opens it in your default browser on the current Space. The workflow does not search for an existing tab or switch Spaces.
 
 Type `gh-switch` to switch the active gh account on github.com. The repo list is cached per-account, so switching accounts shows the right set of repos.
 
@@ -276,7 +276,7 @@ Requirements:
 		</dict>
 	</dict>
 	<key>version</key>
-	<string>1.0.0</string>
+	<string>1.1.2</string>
 	<key>webaddress</key>
 	<string>https://github.com/basetta/alfred-github-workflow</string>
 </dict>

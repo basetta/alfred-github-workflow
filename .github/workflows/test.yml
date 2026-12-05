@@ -1,0 +1,21 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install shellcheck and awk implementations
+        run: sudo apt-get update && sudo apt-get install -y shellcheck gawk original-awk
+
+      - name: Shellcheck
+        run: shellcheck workflow/switch_list.sh tests/switch_accounts_test.sh tests/stamp_version_test.sh
+
+      - name: Fixture tests
+        run: make test

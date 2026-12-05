@@ -1,12 +1,12 @@
 # alfred-github-workflow
 
-An [Alfred](https://www.alfredapp.com/) workflow that lists every GitHub repo your active `gh` account can see and opens them in your default browser — focusing an existing tab if one is already open in Chrome or Safari.
+An [Alfred](https://www.alfredapp.com/) workflow that lists every GitHub repo your active `gh` account can see and opens them in your default browser on the current Space.
 
 ## Features
 
 - 🔍 Fuzzy substring search across `org/repo` and descriptions — every repo you can access (personal, collaborator, org membership), no hardcoded org
 - ⚡ Local disk cache keyed per `gh` account — served immediately, refreshed in the background
-- 🪟 Focuses an existing Chrome or Safari tab instead of opening duplicates
+- 🪟 Opens the selected repo in your default browser on the current Space
 - 🔁 `gh-switch` keyword to flip the active `gh` account from inside Alfred
 - 📑 Full pagination — works with accounts that span thousands of repos
 
@@ -33,15 +33,13 @@ gh-switch           → list gh accounts; ↵ to switch the active one
 gh-switch basetta   → filter the account list
 ```
 
-Press <kbd>↵</kbd> on a result to open it in your default browser.
+Press <kbd>↵</kbd> on a result to open that repo in your default browser on the current Space.
 
-## Browser tab focusing
+## Opening a repo
 
-When a result is selected, the workflow checks Chrome and Safari for an existing tab with the same URL. If found, that tab is focused instead of opening a new one.
+Pressing return on a result opens the repo URL with `open location`. macOS passes that to the default browser on the Space you are using: a new tab in a window already on this Space, or a new window here if there is not one.
 
-For **Firefox, Zen, and other Firefox-family browsers**, the workflow just opens the URL through the system default — meaning a new tab is opened even if the URL is already in another tab. This is a Firefox limitation (Firefox does not expose its tabs via AppleScript and has no preference for "switch to existing tab"), not something this workflow can work around without fragile UI scripting.
-
-If you need deduplication for Firefox/Zen, configure a browser-picker like [Choosy](https://www.choosyosx.com/) as your default browser — it can route URLs to the browser that already has them open.
+It does not search Chrome or Safari for an existing tab, and it does not switch Spaces to reuse one.
 
 ## Cache
 
@@ -64,13 +62,13 @@ Each `gh` account has its own cache file:
 ```
 make build      # produces github-alfred.alfredworkflow
 make install    # build and open in Alfred
-make test       # cache refresh tests
+make test       # cache refresh, account list, and version stamp
 make clean      # remove the built bundle
 ```
 
 ## Releasing
 
-Push a `v*` tag and a GitHub Action builds the workflow and attaches it to a Release:
+Push a `v*` tag. The release workflow writes that version into `workflow/info.plist` (the leading `v` is removed, so `v1.2.0` becomes `1.2.0`) and then builds the workflow and attaches it to a Release:
 
 ```bash
 git tag v1.2.0

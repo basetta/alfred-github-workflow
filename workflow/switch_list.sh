@@ -20,27 +20,56 @@ JSON
 fi
 
 # Active user on github.com (fast — read from local config, no network).
+# This awk is duplicated in repos.sh. Keep the two copies identical.
 ACTIVE=$(awk '
   /^github\.com:/         { in_host=1; next }
   /^[^ \t]/               { in_host=0 }
   in_host && /^[ \t]+user:/ { print $2; exit }
 ' "${HOME}/.config/gh/hosts.yml" 2>/dev/null)
 
-# All known users on github.com, one per line. Parses the `users:` block —
-# entries are indented deeper than `users:` itself (typically 8 spaces vs 4).
-# Stops when indent shrinks back to the parent level or shallower.
+# Logins directly under github.com's `users:` map, one per line.
+# gh writes two layouts:
+#   keyring:  the login's value is null (`alice:`)
+#   insecure: the login maps to settings, including `oauth_token: <secret>`
+# Only keys at the indent directly under `users:` are accounts. Nested keys
+# and every value are ignored, so a token never becomes a switch target.
 USERS=$(awk '
-  /^github\.com:/   { in_host=1; next }
-  /^[^ \t]/         { in_host=0 }
-  in_host && /^[ \t]+users:/ {
-    match($0, /^[ \t]*/); parent_indent = RLENGTH
-    in_users=1; next
+  function indent_of(s) {
+    match(s, /^[ \t]*/)
+    return RLENGTH
   }
+
+  function is_login(s) {
+    if (length(s) < 1 || length(s) > 39) return 0
+    if (s ~ /[^A-Za-z0-9-]/) return 0
+    if (s ~ /^-/ || s ~ /-$/ || s ~ /--/) return 0
+    return 1
+  }
+
+  /^github\.com:/ { in_host = 1; in_users = 0; next }
+  /^[^ \t]/       { in_host = 0; in_users = 0; next }
+
+  in_host && /^[ \t]+users:[ \t]*(#.*)?$/ {
+    users_indent = indent_of($0)
+    in_users = 1
+    user_indent = -1
+    next
+  }
+
   in_users {
-    match($0, /^[ \t]*/); indent = RLENGTH
-    if (indent <= parent_indent) { in_users=0; next }
-    # A user line is "<name>:" at this deeper indent.
-    if ($1 ~ /:$/) { sub(":", "", $1); print $1 }
+    if ($0 ~ /^[ \t]*$/ || $0 ~ /^[ \t]*#/) next
+    indent = indent_of($0)
+    if (indent <= users_indent) { in_users = 0; next }
+    if (user_indent < 0) user_indent = indent
+    if (indent != user_indent) next
+
+    line = $0
+    sub(/^[ \t]+/, "", line)
+    sub(/[ \t]+#.*$/, "", line)
+    colon = index(line, ":")
+    if (colon <= 1) next
+    key = substr(line, 1, colon - 1)
+    if (is_login(key)) print key
   }
 ' "${HOME}/.config/gh/hosts.yml" 2>/dev/null)
 

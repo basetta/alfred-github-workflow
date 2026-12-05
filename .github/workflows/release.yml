@@ -14,6 +14,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Stamp workflow version from the tag
+        run: make stamp-version VERSION="${GITHUB_REF_NAME#v}"
+
       - name: Build .alfredworkflow
         run: make build
 
